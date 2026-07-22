@@ -16,6 +16,8 @@ from app.models.user import User
 from app.schemas.user import UserCreate, UserUpdate
 from app.core.cache import cached
 from app.schemas.user import UserCreate, UserStats, UserUpdate
+from sqlalchemy.orm.exc import StaleDataError
+from fastapi import HTTPException, status
 
 
 class UserService:
@@ -91,7 +93,14 @@ class UserService:
         for key, value in data.items():
             setattr(db_user, key, value)
 
-        db.flush()
+        try:
+           db.flush()
+        except  StaleDataError:
+            raise HTTPException(
+              status_code=409,
+              detail="User profile was modified by another user. Please refresh and try again.",
+        ) 
+
         db.refresh(db_user)
 
         ActivityService.record_activity(

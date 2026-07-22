@@ -109,14 +109,56 @@ def test_get_user_stats_not_found(client: TestClient):
 
 def test_update_me(client: TestClient, register_and_login):
     _, token = register_and_login("updme@example.com", "updme")
+
+    me = client.get(
+        "/api/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
     response = client.put(
         "/api/users/me",
-        json={"first_name": "UpdatedName", "bio": "New bio"},
+        json={"first_name": "UpdatedName", "bio": "New bio", "version": version, },
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 200
     assert response.json()["first_name"] == "UpdatedName"
     assert response.json()["bio"] == "New bio"
+
+
+def test_update_me_version_conflict(client: TestClient, register_and_login):
+    _, token = register_and_login(
+        "conflict@example.com",
+        "conflictuser",
+    )
+
+    me = client.get(
+        "/api/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    version = me.json()["version"]
+
+    first = client.put(
+        "/api/users/me",
+        json={
+            "first_name": "First Update",
+            "version": version,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert first.status_code == 200
+
+    second = client.put(
+        "/api/users/me",
+        json={
+            "first_name": "Second Update",
+            "version": version,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert second.status_code == 409
 
 
 def test_delete_me(client: TestClient, register_and_login):

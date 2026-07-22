@@ -50,6 +50,13 @@ class Project(Base):
         default=uuid.uuid4,
     )
 
+    version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+    )
+
+
     # ----------------------------------------------------------
     # Owner
     # ----------------------------------------------------------

@@ -328,9 +328,9 @@ def test_update_project(client: TestClient, register_and_login):
     c_resp = client.post(
         "/api/projects/",
         json={
-            "title": "U",
-            "slug": "u",
-            "description": "D",
+            "title": "Conflicts",
+            "slug": "conflict-project",
+            "description": "Test",
             "status": "active",
             "visibility": "public",
         },
@@ -343,6 +343,41 @@ def test_update_project(client: TestClient, register_and_login):
         json={"title": "U2", "slug": "u2"},
         headers={"Authorization": f"Bearer {token}"},
     )
+
+    version = project.json()["version"]
+
+    first = client.put(
+        f"/api/projects/{pid}",
+        json={
+            "title": "First",
+            "version": version,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert first.status_code == 200
+
+    second = client.put(
+        f"/api/projects/{pid}",
+        json={
+            "title": "Second",
+            "version": version,
+        },
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert second.status_code == 409
+
+    u_resp = client.put(
+    f"/api/projects/{pid}",
+    json={
+        "title": "U2",
+        "slug": "u2",
+        "version": version,
+    },
+    headers={"Authorization": f"Bearer {token}"},
+   )
+
     assert u_resp.status_code == 200
     assert u_resp.json()["title"] == "U2"
     assert u_resp.json()["slug"] == "u2"
@@ -352,7 +387,7 @@ def test_update_project_not_found(client: TestClient, register_and_login):
     _, token = register_and_login("updnf@example.com", "updnf")
     response = client.put(
         f"/api/projects/{uuid.uuid4()}",
-        json={"title": "X"},
+        json={"title": "X", "version": 1,},
         headers={"Authorization": f"Bearer {token}"},
     )
     assert response.status_code == 404
@@ -376,9 +411,10 @@ def test_update_project_permission_denied(client: TestClient, register_and_login
 
     u_resp = client.put(
         f"/api/projects/{pid}",
-        json={"title": "U2"},
+        json={"title": "U2", "version": version,},
         headers={"Authorization": f"Bearer {token2}"},
     )
+
     assert u_resp.status_code == 403
 
 

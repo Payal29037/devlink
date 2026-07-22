@@ -2,16 +2,16 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-
 from sqlalchemy import (
     Boolean,
     DateTime,
+    Integer,
     String,
     Text,
     func,
 )
 from sqlalchemy.dialects.postgresql import UUID
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database.base import Base
 
@@ -23,6 +23,7 @@ class User(Base):
 
     __tablename__ = "users"
 
+
     # ------------------------------------------------------------------
     # Primary Key
     # ------------------------------------------------------------------
@@ -33,6 +34,20 @@ class User(Base):
         default=uuid.uuid4,
         unique=True,
         nullable=False,
+    )
+
+    version: Mapped[int] = mapped_column(
+        Integer,
+        nullable=False,
+        default=1,
+    )
+
+
+    password_history = relationship(
+        "PasswordHistory",
+        back_populates = "user",
+        cascade="all, delete-orphan",
+
     )
 
     # ------------------------------------------------------------------

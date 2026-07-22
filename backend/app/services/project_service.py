@@ -15,6 +15,8 @@ from app.schemas.project import (
     ProjectStatsResponse,
     ProjectUpdate,
 )
+from fastapi import HTTPException, status
+from sqlalchemy.orm.exc import StaleDataError
 
 
 class ProjectService:
@@ -56,7 +58,8 @@ class ProjectService:
             activity_type=ActivityType.PROJECT_CREATED,
             title="Created project",
             description=db_project.title,
-            project_id=db_project.id,
+            target_id=db_project.id,
+            traget_type="project",
             icon="folder-plus",
             color="primary",
         )
@@ -127,8 +130,18 @@ class ProjectService:
 
         data = project.model_dump(exclude_unset=True)
 
+        client_version = data.pop("version")
+
+        if client_version != db_project.version:
+           raise HTTPException(
+              status_code=status.HTTP_409_CONFLICT,
+              detail="Project was modified by another user. Please refresh and try again.",
+            )
+
         for key, value in data.items():
             setattr(db_project, key, value)
+
+        db_project.version += 1
 
         db.flush()
         db.refresh(db_project)
@@ -154,8 +167,16 @@ class ProjectService:
 
         db_project.is_archived = True
 
-        db.flush()
+        try:
+            db.flush()
+        except StaleDataError:
+          raise HTTPException(
+              status_code=status.HTTP_409_CONFLICT,
+              detail="Project was modified by another user. Please refresh and try again.",
+          )
+
         db.refresh(db_project)
+       
 
         ActivityService.record_activity(
             db=db,
@@ -178,9 +199,16 @@ class ProjectService:
 
         db_project.is_archived = False
 
-        db.flush()
-        db.refresh(db_project)
+        try:
+            db.flush()
+        except StaleDataError:
+            raise HTTPException(
+               status_code=status.HTTP_409_CONFLICT,
+               detail="Project was modified by another user. Please refresh and try again.",
+            )
 
+        db.refresh(db_project)
+ 
         return db_project
 
     @staticmethod
@@ -191,7 +219,14 @@ class ProjectService:
 
         db_project.is_featured = True
 
-        db.flush()
+        try:
+            db.flush()
+        except StaleDataError:
+           raise HTTPException(
+           status_code=status.HTTP_409_CONFLICT,
+           detail="Project was modified by another user. Please refresh and try again.",
+          )
+
         db.refresh(db_project)
 
         return db_project
@@ -203,7 +238,13 @@ class ProjectService:
     ) -> None:
 
         db_project.views += 1
-        db.flush()
+        try:
+           db.flush()
+        except StaleDataError:
+          raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Project was modified by another user. Please refresh and try again.",
+          )
 
     @staticmethod
     def increment_stars(
@@ -212,7 +253,13 @@ class ProjectService:
     ) -> None:
 
         db_project.stars += 1
-        db.flush()
+        try:
+           db.flush()
+        except StaleDataError:
+          raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Project was modified by another user. Please refresh and try again.",
+          )
 
     @staticmethod
     def decrement_stars(
@@ -223,7 +270,13 @@ class ProjectService:
         if db_project.stars > 0:
             db_project.stars -= 1
 
-        db.flush()
+        try:
+           db.flush()
+        except StaleDataError:
+           raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Project was modified by another user. Please refresh and try again.",
+           )
 
     @staticmethod
     def get_project_stats(

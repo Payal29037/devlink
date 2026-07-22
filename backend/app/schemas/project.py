@@ -5,7 +5,7 @@ from datetime import datetime
 from typing import Optional
 
 # pyrefly: ignore [missing-import]
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 from app.models.project import ProjectStage, ProjectVisibility
 
 
@@ -47,6 +47,12 @@ class ProjectUpdate(BaseModel):
     hiring: Optional[bool] = None
     logo_url: Optional[str] = None
     banner_url: Optional[str] = None
+
+    version: int = Field(
+        ...,
+        ge=1,
+        description="Current version of the project for optimistic locking.",
+    )
 
 
 class ProjectStatsResponse(BaseModel):

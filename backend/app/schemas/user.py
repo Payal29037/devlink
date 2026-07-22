@@ -46,7 +46,13 @@ class UserBase(BaseModel):
     experience_level: Optional[str] = None
     company: Optional[str] = None
 
-    open_to_work: bool = True
+    open_to_work: Optional[bool] = None 
+
+    version: int = Field(
+        ...,
+        ge=1,
+        description = "Current version of the user profile for optimistic locking.",
+    )
 
 
 # ==========================================================
